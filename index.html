@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="STL Inspector" />
+  <title>STL Inspector Pro — v1.2</title>
+
+  <!-- Icône SVG intégrée pour l'écran d'accueil iOS -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230A84FF'/%3E%3Cpath d='M256 96L400 180V332L256 416L112 332V180L256 96Z' fill='none' stroke='%23FFFFFF' stroke-width='28' stroke-linejoin='round'/%3E%3Cpath d='M256 256L400 180M256 256V416M256 256L112 180' stroke='%23FFFFFF' stroke-width='24' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card-bg: #ffffff;
+      --text: #1c1c1e;
+      --text-muted: #6e6e73;
+      --border: #d1d1d6;
+      --accent: #007aff;
+      --accent-text: #ffffff;
+      --danger: #ff3b30;
+      --warning: #ff9500;
+      --success: #34c759;
+      --nav-bg: rgba(249, 249, 249, 0.92);
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card-bg: #1c1c1e;
+        --text: #f5f5f7;
+        --text-muted: #98989d;
+        --border: #38383a;
+        --accent: #0a84ff;
+        --accent-text: #ffffff;
+        --danger: #ff453a;
+        --warning: #ff9f0a;
+        --success: #30d158;
+        --nav-bg: rgba(28, 28, 30, 0.92);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      user-select: none;
+    }
+
+    .app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding-top: var(--safe-top);
+      padding-left: calc(16px + var(--safe-left));
+      padding-right: calc(16px + var(--safe-right));
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 0.5px solid var(--border);
+      z-index: 20;
+    }
+
+    .header-content {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .file-info {
+      overflow: hidden;
+    }
+
+    .file-info h1 {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .btn-primary-small {
+      min-height: 44px;
+      padding: 0 16px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-full {
+      width: 100%;
+      min-height: 48px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+
+    .btn-full:disabled, .tool-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .banner {
+      position: fixed;
+      top: calc(54px + var(--safe-top));
+      left: 0;
+      right: 0;
+      background: var(--warning);
+      color: #000;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 25;
+    }
+
+    .banner button {
+      background: none;
+      border: none;
+      font-size: 18px;
+      min-width: 44px;
+      min-height: 44px;
+      color: #000;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-main {
+      position: fixed;
+      top: calc(54px + var(--safe-top));
+      bottom: calc(56px + var(--safe-bottom));
+      left: 0;
+      right: 0;
+    }
+
+    .tab-panel {
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .scroll-content {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px calc(16px + var(--safe-right)) 32px calc(16px + var(--safe-left));
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .bed-badge {
+      position: absolute;
+      top: 12px;
+      right: calc(12px + var(--safe-right));
+      background: var(--nav-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 0.5px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .legend-overlay {
+      position: absolute;
+      top: 44px;
+      left: calc(12px + var(--safe-left));
+      background: var(--nav-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 0.5px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.red { background: #ff3b30; }
+    .dot.orange { background: #ff9500; }
+    .dot.purple { background: #af52de; }
+    .dot.yellow { background: #ffcc00; }
+
+    .viewer-controls {
+      position: absolute;
+      bottom: 14px;
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tool-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 0.5px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tool-btn.btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 0.5px solid var(--border);
+    }
+
+    .card h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .fit-status {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .fit-status.ok {
+      background: rgba(52, 199, 89, 0.15);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    .fit-status.ko {
+      background: rgba(255, 59, 48, 0.15);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .score-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .score-ring {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 6px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .score-ring span {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .score-ring small {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .score-details h2 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .score-details p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .diagnostic-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .diagnostic-list li {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(120, 120, 128, 0.12);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: rgba(120, 120, 128, 0.1);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-box strong {
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .form-group select, .form-group input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .form-group input[type="range"] {
+      width: 100%;
+      height: 36px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .btn-text-danger {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 14px;
+      min-height: 44px;
+      padding: 0 8px;
+    }
+
+    .history-item {
+      background: var(--card-bg);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-item h4 {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .history-item p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge-score {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(56px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      z-index: 20;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-height: 44px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    .tab-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .tab-label {
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+
+    .loader-card {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    @media (orientation: landscape) {
+      .grid-2 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-content">
+      <div class="file-info">
+        <h1 id="file-name">Aucun fichier STL</h1>
+        <span id="file-meta" class="subtitle">Importez un modèle depuis Fichiers</span>
+      </div>
+      <label for="stl-input" class="btn-primary-small" role="button" tabindex="0">
+        <span>+ Importer</span>
+        <input type="file" id="stl-input" accept=".stl,model/stl,application/sla,application/vnd.ms-pki.stl" hidden />
+      </label>
+    </div>
+  </header>
+
+  <div id="warning-banner" class="banner hidden" role="alert">
+    <span id="warning-text"></span>
+    <button id="close-warning" aria-label="Fermer l'alerte">✕</button>
+  </div>
+
+  <div id="loader-overlay" class="loader-overlay hidden">
+    <div class="loader-card">
+      <p id="loader-status">Lecture du maillage en cours...</p>
+      <div class="progress-bar"><div id="loader-progress" class="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <main class="app-main">
+    <section id="tab-viewer" class="tab-panel active">
+      <div id="canvas-container"></div>
+      <div id="bed-badge" class="bed-badge">Plateau : Creality K2 SE (220×220×245 mm)</div>
+      <div id="defect-legend" class="legend-overlay hidden">
+        <div class="legend-item"><span class="dot red"></span> Trous / Bordures</div>
+        <div class="legend-item"><span class="dot orange"></span> Non-manifold</div>
+        <div class="legend-item"><span class="dot purple"></span> Normales inversées</div>
+        <div class="legend-item"><span class="dot yellow"></span> Auto-intersections</div>
+      </div>
+      <div class="viewer-controls">
+        <button id="btn-reset-cam" class="tool-btn" title="Recentrer">🎯 Centrer</button>
+        <button id="btn-toggle-wire" class="tool-btn" title="Filaire">🕸️ Filaire</button>
+        <button id="btn-toggle-defects" class="tool-btn active" title="Afficher les défauts">🔍 Défauts</button>
+        <button id="btn-repair" class="tool-btn btn-accent" disabled>🔧 Réparer</button>
+      </div>
+    </section>
+
+    <section id="tab-analysis" class="tab-panel">
+      <div class="scroll-content">
+        <div class="card score-card">
+          <div class="score-ring" id="score-ring">
+            <span id="print-score">--</span>
+            <small>/ 100</small>
+          </div>
+          <div class="score-details">
+            <h2>Score d'imprimabilité</h2>
+            <p id="score-verdict">Chargez un modèle STL pour lancer le diagnostic.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Diagnostic détaillé</h3>
+          <ul id="score-reasons" class="diagnostic-list">
+            <li class="muted">En attente de données...</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Topologie & Défauts</h3>
+          <div class="grid-2">
+            <div class="stat-box">
+              <span class="stat-label">Triangles</span>
+              <strong id="stat-triangles">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Arêtes ouvertes (Trous)</span>
+              <strong id="stat-holes">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Arêtes non-manifold</span>
+              <strong id="stat-nonmanifold">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Normales inversées</span>
+              <strong id="stat-inverted">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Auto-intersections</span>
+              <strong id="stat-intersections">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Triangles dégénérés</span>
+              <strong id="stat-degenerate">-</strong>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btn-repair-panel" class="btn-full btn-primary" disabled>🔧 Réparer automatiquement le STL</button>
+            <button id="btn-export-stl" class="btn-full btn-secondary" disabled>💾 Exporter le STL réparé</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Mesures géométriques</h3>
+          <div class="grid-2">
+            <div class="stat-box">
+              <span class="stat-label">Dimensions (X × Y × Z)</span>
+              <strong id="stat-dims">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Volume net</span>
+              <strong id="stat-volume">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Surface totale</span>
+              <strong id="stat-area">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Centre de masse</span>
+              <strong id="stat-com">-</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-print" class="tab-panel">
+      <div class="scroll-content">
+        <div class="card">
+          <h3>Imprimante & Paramètres</h3>
+          <div class="form-group">
+            <label for="printer-select">Imprimante Creality</label>
+            <select id="printer-select">
+              <option value="K2SE" data-x="220" data-y="220" data-z="245" data-flow="14" selected>Creality K2 SE (220 × 220 × 245 mm)</option>
+              <option value="K1MAX" data-x="300" data-y="300" data-z="300" data-flow="22">Creality K1 Max (300 × 300 × 300 mm)</option>
+            </select>
+          </div>
+
+          <div id="bed-fit-status" class="fit-status hidden"></div>
+
+          <div class="form-group">
+            <label for="material-select">Matériau</label>
+            <select id="material-select">
+              <option value="HYPER_PLA" data-density="1.24" data-price="22" selected>Hyper PLA / PLA (1,24 g/cm³ — 22 €/kg)</option>
+              <option value="PETG" data-density="1.27" data-price="24">PETG (1,27 g/cm³ — 24 €/kg)</option>
+              <option value="TPU" data-density="1.21" data-price="32">TPU 95A (1,21 g/cm³ — 32 €/kg)</option>
+              <option value="ABS" data-density="1.04" data-price="25">ABS / ASA (1,04 g/cm³ — 25 €/kg)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="infill-range">Remplissage (Infill) : <strong id="infill-val">20 %</strong></label>
+            <input type="range" id="infill-range" min="0" max="100" step="5" value="20" />
+          </div>
+
+          <div class="form-group">
+            <label for="layer-select">Hauteur de couche</label>
+            <select id="layer-select">
+              <option value="0.28">0,28 mm (Rapide)</option>
+              <option value="0.20" selected>0,20 mm (Standard)</option>
+              <option value="0.12">0,12 mm (Haute précision)</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="filament-price">Prix filament (€/kg)</label>
+              <input type="number" id="filament-price" value="22" min="1" max="500" step="1" />
+            </div>
+            <div class="form-group">
+              <label for="machine-rate">Coût machine (€/h)</label>
+              <input type="number" id="machine-rate" value="0.25" min="0" max="50" step="0.05" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Estimation de production</h3>
+          <div class="grid-3">
+            <div class="stat-box">
+              <span class="stat-label">Masse filament</span>
+              <strong id="est-weight">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Temps estimé</span>
+              <strong id="est-time">-</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Coût total</span>
+              <strong id="est-cost">-</strong>
+            </div>
+          </div>
+          <p class="hint">Inclut le filament + coût machine/électricité horaire. Débit calibré sur Creality K2 SE et K1 Max.</p>
+        </div>
+
+        <div class="card">
+          <h3>Exporter le rapport (Feuille de partage iOS)</h3>
+          <div class="action-row">
+            <button id="btn-share-pdf" class="btn-full btn-primary" disabled>📄 Partager le rapport PDF</button>
+            <button id="btn-share-csv" class="btn-full btn-secondary" disabled>📊 Partager les données CSV</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab-panel">
+      <div class="scroll-content">
+        <div class="history-header">
+          <h2>Analyses récentes</h2>
+          <button id="btn-clear-history" class="btn-text-danger">Tout effacer</button>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="muted">Aucune analyse enregistrée sur cet iPhone.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-target="tab-viewer" role="tab" aria-selected="true">
+      <span class="tab-icon">🧊</span>
+      <span class="tab-label">Vue 3D</span>
+    </button>
+    <button class="tab-btn" data-target="tab-analysis" role="tab" aria-selected="false">
+      <span class="tab-icon">📐</span>
+      <span class="tab-label">Analyse</span>
+    </button>
+    <button class="tab-btn" data-target="tab-print" role="tab" aria-selected="false">
+      <span class="tab-icon">🖨️</span>
+      <span class="tab-label">Impression</span>
+    </button>
+    <button class="tab-btn" data-target="tab-history" role="tab" aria-selected="false">
+      <span class="tab-icon">🕒</span>
+      <span class="tab-label">Historique</span>
+    </button>
+  </nav>
+
+  <script>
+    const PRINTER_PROFILES = {
+      K2SE: { name: 'Creality K2 SE', x: 220, y: 220, z: 245, flow: 14 },
+      K1MAX: { name: 'Creality K1 Max', x: 300, y: 300, z: 300, flow: 22 }
+    };
+
+    const AppState = {
+      fileName: '',
+      fileSize: 0,
+      positions: null,
+      normals: null,
+      analysis: null,
+      isRepaired: false,
+      showDefects: true,
+      wireframe: false,
+      printerKey: 'K2SE'
+    };
+
+    const MAX_SAFE_FILE_MB = 85;
+    const DISPLAY_DECIMATION_THRESHOLD = 250000;
+
+    // Enregistrement d'un Service Worker minimal via Blob si servi en HTTPS
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        const CACHE_NAME = 'stl-inspector-single-v1.2';
+        self.addEventListener('install', (e) => {
+          e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./'])));
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    const workerCode = `
+      self.onmessage = function(e) {
+        const { action, buffer, positions } = e.data;
+        if (action === 'parseAndAnalyze') {
+          try {
+            const parsed = parseSTLBuffer(buffer);
+            self.postMessage({ type: 'progress', value: 55, status: 'Analyse topologique & géométrique...' });
+            const analysis = analyzeMesh(parsed.positions, parsed.normals);
+            self.postMessage({
+              type: 'complete',
+              positions: parsed.positions,
+              normals: parsed.normals,
+              analysis
+            }, [parsed.positions.buffer, parsed.normals.buffer]);
+          } catch (err) {
+            self.postMessage({ type: 'error', message: err.message });
+          }
+        } else if (action === 'repair') {
+          try {
+            self.postMessage({ type: 'progress', value: 30, status: 'Nettoyage des triangles dégénérés...' });
+            const repaired = repairMesh(positions);
+            self.postMessage({ type: 'progress', value: 75, status: 'Vérification après réparation...' });
+            const analysis = analyzeMesh(repaired.positions, repaired.normals);
+            self.postMessage({
+              type: 'repaired',
+              positions: repaired.positions,
+              normals: repaired.normals,
+              analysis,
+              stats: repaired.stats
+            }, [repaired.positions.buffer, repaired.normals.buffer]);
+          } catch (err) {
+            self.postMessage({ type: 'error', message: err.message });
+          }
+        }
+      };
+
+      function parseSTLBuffer(buffer) {
+        const view = new DataView(buffer);
+        const isBinary = checkIsBinarySTL(buffer, view);
+
+        if (isBinary) {
+          const triCount = view.getUint32(80, true);
+          const positions = new Float32Array(triCount * 9);
+          const normals = new Float32Array(triCount * 9);
+          let offset = 84;
+          const stepReport = Math.max(1, Math.floor(triCount / 10));
+
+          for (let i = 0; i < triCount; i++) {
+            if (i % stepReport === 0) {
+              self.postMessage({
+                type: 'progress',
+                value: Math.round((i / triCount) * 50),
+                status: 'Lecture STL binaire (' + Math.round((i / triCount) * 100) + '%)...'
+              });
+            }
+            const nx = view.getFloat32(offset, true);
+            const ny = view.getFloat32(offset + 4, true);
+            const nz = view.getFloat32(offset + 8, true);
+            offset += 12;
+
+            const base = i * 9;
+            for (let v = 0; v < 3; v++) {
+              const vBase = base + v * 3;
+              positions[vBase] = view.getFloat32(offset, true);
+              positions[vBase + 1] = view.getFloat32(offset + 4, true);
+              positions[vBase + 2] = view.getFloat32(offset + 8, true);
+              normals[vBase] = nx;
+              normals[vBase + 1] = ny;
+              normals[vBase + 2] = nz;
+              offset += 12;
+            }
+            offset += 2;
+          }
+          return { positions, normals };
+        } else {
+          self.postMessage({ type: 'progress', value: 20, status: 'Décodage STL ASCII...' });
+          const decoder = new TextDecoder('utf-8');
+          const text = decoder.decode(buffer);
+          const lines = text.split(/\\r?\\n/);
+          const posList = [];
+          const normList = [];
+          let currentNormal = [0, 0, 1];
+
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line.startsWith('facet normal')) {
+              const parts = line.split(/\\s+/);
+              currentNormal = [parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0, parseFloat(parts[4]) || 0];
+            } else if (line.startsWith('vertex')) {
+              const parts = line.split(/\\s+/);
+              posList.push(parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0);
+              normList.push(currentNormal[0], currentNormal[1], currentNormal[2]);
+            }
+          }
+          return {
+            positions: new Float32Array(posList),
+            normals: new Float32Array(normList)
+          };
+        }
+      }
+
+      function checkIsBinarySTL(buffer, view) {
+        if (buffer.byteLength < 84) return false;
+        const triCount = view.getUint32(80, true);
+        return 84 + triCount * 50 === buffer.byteLength;
+      }
+
+      function analyzeMesh(positions, normals) {
+        const triCount = positions.length / 9;
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+        let signedVolume6 = 0;
+        let totalArea = 0;
+        let comX = 0, comY = 0, comZ = 0;
+        let degenerateCount = 0;
+        let invertedNormalCount = 0;
+
+        const edgeMap = new Map();
+        const holeSegments = [];
+        const nonManifoldSegments = [];
+        const invertedTriangles = [];
+
+        const quantize = (v) => Math.round(v * 10000);
+        const vKey = (x, y, z) => quantize(x) + ',' + quantize(y) + ',' + quantize(z);
+
+        for (let i = 0; i < triCount; i++) {
+          const b = i * 9;
+          const ax = positions[b], ay = positions[b + 1], az = positions[b + 2];
+          const bx = positions[b + 3], by = positions[b + 4], bz = positions[b + 5];
+          const cx = positions[b + 6], cy = positions[b + 7], cz = positions[b + 8];
+
+          if (ax < minX) minX = ax; if (ax > maxX) maxX = ax;
+          if (ay < minY) minY = ay; if (ay > maxY) maxY = ay;
+          if (az < minZ) minZ = az; if (az > maxZ) maxZ = az;
+
+          if (bx < minX) minX = bx; if (bx > maxX) maxX = bx;
+          if (by < minY) minY = by; if (by > maxY) maxY = by;
+          if (bz < minZ) minZ = bz; if (bz > maxZ) maxZ = bz;
+
+          if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+          if (cz < minZ) minZ = cz; if (cz > maxZ) maxZ = cz;
+
+          const abx = bx - ax, aby = by - ay, abz = bz - az;
+          const acx = cx - ax, acy = cy - ay, acz = cz - az;
+          const nx = aby * acz - abz * acy;
+          const ny = abz * acx - abx * acz;
+          const nz = abx * acy - aby * acx;
+          const len = Math.hypot(nx, ny, nz);
+
+          if (len < 1e-9) {
+            degenerateCount++;
+          } else {
+            totalArea += 0.5 * len;
+            const snx = normals[b], sny = normals[b + 1], snz = normals[b + 2];
+            const dot = (nx / len) * snx + (ny / len) * sny + (nz / len) * snz;
+            if (dot < -0.5) {
+              invertedNormalCount++;
+              invertedTriangles.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+            }
+          }
+
+          const det = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+          signedVolume6 += det;
+          comX += det * (ax + bx + cx);
+          comY += det * (ay + by + cy);
+          comZ += det * (az + bz + cz);
+
+          const verts = [
+            [ax, ay, az, vKey(ax, ay, az)],
+            [bx, by, bz, vKey(bx, by, bz)],
+            [cx, cy, cz, vKey(cx, cy, cz)]
+          ];
+
+          for (let e = 0; e < 3; e++) {
+            const p1 = verts[e];
+            const p2 = verts[(e + 1) % 3];
+            const forward = p1[3] < p2[3];
+            const key = forward ? p1[3] + '|' + p2[3] : p2[3] + '|' + p1[3];
+
+            let entry = edgeMap.get(key);
+            if (!entry) {
+              entry = { count: 0, dirSum: 0, p1: [p1[0], p1[1], p1[2]], p2: [p2[0], p2[1], p2[2]] };
+              edgeMap.set(key, entry);
+            }
+            entry.count++;
+            entry.dirSum += forward ? 1 : -1;
+          }
+        }
+
+        let openEdges = 0;
+        let nonManifoldEdges = 0;
+        let orientationConflicts = 0;
+
+        edgeMap.forEach((entry) => {
+          if (entry.count === 1) {
+            openEdges++;
+            holeSegments.push(...entry.p1, ...entry.p2);
+          } else if (entry.count > 2) {
+            nonManifoldEdges++;
+            nonManifoldSegments.push(...entry.p1, ...entry.p2);
+          } else if (entry.count === 2 && entry.dirSum !== 0) {
+            orientationConflicts++;
+          }
+        });
+
+        let selfIntersections = 0;
+        const intersectionPoints = [];
+        if (triCount > 0 && triCount <= 150000) {
+          const dimX = Math.max(0.001, maxX - minX);
+          const dimY = Math.max(0.001, maxY - minY);
+          const dimZ = Math.max(0.001, maxZ - minZ);
+          const cellSize = Math.max(dimX, dimY, dimZ) / 24;
+          const grid = new Map();
+
+          for (let i = 0; i < triCount; i++) {
+            const b = i * 9;
+            const cx = (positions[b] + positions[b + 3] + positions[b + 6]) / 3;
+            const cy = (positions[b + 1] + positions[b + 4] + positions[b + 7]) / 3;
+            const cz = (positions[b + 2] + positions[b + 5] + positions[b + 8]) / 3;
+            const gx = Math.floor((cx - minX) / cellSize);
+            const gy = Math.floor((cy - minY) / cellSize);
+            const gz = Math.floor((cz - minZ) / cellSize);
+            const gKey = gx + '_' + gy + '_' + gz;
+            if (!grid.has(gKey)) grid.set(gKey, []);
+            grid.get(gKey).push(i);
+          }
+
+          grid.forEach((list) => {
+            if (list.length > 1 && list.length < 30) {
+              for (let i = 0; i < list.length; i++) {
+                for (let j = i + 1; j < list.length; j++) {
+                  if (trianglesIntersect(positions, list[i], list[j])) {
+                    selfIntersections++;
+                    const b = list[i] * 9;
+                    intersectionPoints.push(positions[b], positions[b + 1], positions[b + 2]);
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        const volumeCm3 = Math.abs(signedVolume6 / 6) / 1000;
+        const areaCm2 = totalArea / 100;
+
+        const centerOfMass = signedVolume6 !== 0
+          ? {
+              x: (comX / (4 * signedVolume6)).toFixed(1),
+              y: (comY / (4 * signedVolume6)).toFixed(1),
+              z: (comZ / (4 * signedVolume6)).toFixed(1)
+            }
+          : { x: '0.0', y: '0.0', z: '0.0' };
+
+        const dims = {
+          x: Number((maxX - minX).toFixed(2)),
+          y: Number((maxY - minY).toFixed(2)),
+          z: Number((maxZ - minZ).toFixed(2))
+        };
+
+        const totalInverted = invertedNormalCount + orientationConflicts;
+        const scoreData = computePrintabilityScore({
+          triCount,
+          openEdges,
+          nonManifoldEdges,
+          totalInverted,
+          selfIntersections,
+          degenerateCount,
+          volumeCm3
+        });
+
+        return {
+          triCount,
+          dims,
+          volumeCm3: Number(volumeCm3.toFixed(2)),
+          areaCm2: Number(areaCm2.toFixed(2)),
+          centerOfMass,
+          openEdges,
+          nonManifoldEdges,
+          invertedNormals: totalInverted,
+          selfIntersections,
+          degenerateCount,
+          score: scoreData.score,
+          verdict: scoreData.verdict,
+          reasons: scoreData.reasons,
+          defectsGeometry: {
+            holeSegments: new Float32Array(holeSegments),
+            nonManifoldSegments: new Float32Array(nonManifoldSegments),
+            invertedTriangles: new Float32Array(invertedTriangles),
+            intersectionPoints: new Float32Array(intersectionPoints)
+          }
+        };
+      }
+
+      function trianglesIntersect(pos, t1, t2) {
+        const b1 = t1 * 9, b2 = t2 * 9;
+        let shared = 0;
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            if (
+              Math.abs(pos[b1 + i * 3] - pos[b2 + j * 3]) < 1e-5 &&
+              Math.abs(pos[b1 + i * 3 + 1] - pos[b2 + j * 3 + 1]) < 1e-5 &&
+              Math.abs(pos[b1 + i * 3 + 2] - pos[b2 + j * 3 + 2]) < 1e-5
+            ) {
+              shared++;
+            }
+          }
+        }
+        if (shared > 0) return false;
+
+        const min1x = Math.min(pos[b1], pos[b1+3], pos[b1+6]), max1x = Math.max(pos[b1], pos[b1+3], pos[b1+6]);
+        const min2x = Math.min(pos[b2], pos[b2+3], pos[b2+6]), max2x = Math.max(pos[b2], pos[b2+3], pos[b2+6]);
+        if (max1x < min2x || max2x < min1x) return false;
+
+        const min1y = Math.min(pos[b1+1], pos[b1+4], pos[b1+7]), max1y = Math.max(pos[b1+1], pos[b1+4], pos[b1+7]);
+        const min2y = Math.min(pos[b2+1], pos[b2+4], pos[b2+7]), max2y = Math.max(pos[b2+1], pos[b2+4], pos[b2+7]);
+        if (max1y < min2y || max2y < min1y) return false;
+
+        const min1z = Math.min(pos[b1+2], pos[b1+5], pos[b1+8]), max1z = Math.max(pos[b1+2], pos[b1+5], pos[b1+8]);
+        const min2z = Math.min(pos[b2+2], pos[b2+5], pos[b2+8]), max2z = Math.max(pos[b2+2], pos[b2+5], pos[b2+8]);
+        if (max1z < min2z || max2z < min1z) return false;
+
+        return true;
+      }
+
+      function computePrintabilityScore(m) {
+        let score = 100;
+        const reasons = [];
+
+        if (m.openEdges > 0) {
+          const penalty = Math.min(40, Math.ceil(m.openEdges / 2) * 5);
+          score -= penalty;
+          reasons.push('❌ Maillage non fermé : ' + m.openEdges + ' arête(s) ouverte(s) détectée(s) (-' + penalty + ' pts).');
+        } else {
+          reasons.push('✅ Maillage parfaitement étanche (watertight).');
+        }
+
+        if (m.nonManifoldEdges > 0) {
+          const penalty = Math.min(30, m.nonManifoldEdges * 6);
+          score -= penalty;
+          reasons.push('⚠️ Géométrie non-manifold : ' + m.nonManifoldEdges + ' arête(s) partagée(s) par >2 faces (-' + penalty + ' pts).');
+        }
+
+        if (m.totalInverted > 0) {
+          const penalty = Math.min(20, Math.ceil(m.totalInverted / 5) * 4);
+          score -= penalty;
+          reasons.push('🔄 ' + m.totalInverted + ' normale(s) inversée(s) ou incohérente(s) (-' + penalty + ' pts).');
+        }
+
+        if (m.selfIntersections > 0) {
+          const penalty = Math.min(15, m.selfIntersections * 2);
+          score -= penalty;
+          reasons.push('⚡ ' + m.selfIntersections + ' zone(s) probable(s) d\\'auto-intersection (-' + penalty + ' pts).');
+        }
+
+        if (m.degenerateCount > 0) {
+          const penalty = Math.min(10, m.degenerateCount);
+          score -= penalty;
+          reasons.push('🧹 ' + m.degenerateCount + ' triangle(s) d\\'aire nulle détecté(s) (-' + penalty + ' pts).');
+        }
+
+        if (m.volumeCm3 <= 0.01) {
+          score = Math.min(score, 20);
+          reasons.push('⛔ Volume nul ou invalide pour l\\'impression 3D.');
+        }
+
+        score = Math.max(0, Math.min(100, score));
+        let verdict = 'Prêt pour le tranchage';
+        if (score < 50) verdict = 'Critique : réparation nécessaire avant tranchage';
+        else if (score < 85) verdict = 'Imprimable avec précautions (défauts mineurs)';
+
+        return { score, verdict, reasons };
+      }
+
+      function repairMesh(positions) {
+        const triCount = positions.length / 9;
+        const cleanPos = [];
+        const cleanNorm = [];
+        let removedDegenerate = 0;
+
+        let signedVol = 0;
+        for (let i = 0; i < triCount; i++) {
+          const b = i * 9;
+          const ax = positions[b], ay = positions[b+1], az = positions[b+2];
+          const bx = positions[b+3], by = positions[b+4], bz = positions[b+5];
+          const cx = positions[b+6], cy = positions[b+7], cz = positions[b+8];
+          signedVol += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+        }
+        const flipGlobal = signedVol < 0;
+
+        for (let i = 0; i < triCount; i++) {
+          const b = i * 9;
+          let ax = positions[b], ay = positions[b+1], az = positions[b+2];
+          let bx = positions[b+3], by = positions[b+4], bz = positions[b+5];
+          let cx = positions[b+6], cy = positions[b+7], cz = positions[b+8];
+
+          if (flipGlobal) {
+            [bx, by, bz, cx, cy, cz] = [cx, cy, cz, bx, by, bz];
+          }
+
+          const abx = bx - ax, aby = by - ay, abz = bz - az;
+          const acx = cx - ax, acy = cy - ay, acz = cz - az;
+          const nx = aby * acz - abz * acy;
+          const ny = abz * acx - abx * acz;
+          const nz = abx * acy - aby * acx;
+          const len = Math.hypot(nx, ny, nz);
+
+          if (len < 1e-9) {
+            removedDegenerate++;
+            continue;
+          }
+
+          const invLen = 1 / len;
+          const fnx = nx * invLen, fny = ny * invLen, fnz = nz * invLen;
+
+          cleanPos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+          cleanNorm.push(fnx, fny, fnz, fnx, fny, fnz, fnx, fny, fnz);
+        }
+
+        return {
+          positions: new Float32Array(cleanPos),
+          normals: new Float32Array(cleanNorm),
+          stats: { removedDegenerate, flipGlobal }
+        };
+      }
+    `;
+
+    const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
+    const worker = new Worker(URL.createObjectURL(workerBlob));
+
+    let scene, camera, renderer, controls, meshGroup, mainMesh, defectsGroup, gridHelper;
+
+    function initThreeJS() {
+      if (!window.THREE) {
+        showWarning('Three.js non chargé (connexion requise au premier chargement ou cache actif).');
+        return;
+      }
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 10000);
+      camera.position.set(160, 160, 160);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight1.position.set(1, 2, 1.5);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x88bbff, 0.35);
+      dirLight2.position.set(-1.5, -1, -1);
+      scene.add(dirLight2);
+
+      updateBuildPlateGrid();
+
+      meshGroup = new THREE.Group();
+      defectsGroup = new THREE.Group();
+      scene.add(meshGroup);
+      scene.add(defectsGroup);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      };
+
+      let lastTap = 0;
+      renderer.domElement.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) {
+          const now = Date.now();
+          if (now - lastTap < 300) centerCameraOnModel();
+          lastTap = now;
+        }
+      });
+
+      window.addEventListener('resize', onWindowResize);
+      animate();
+    }
+
+    function updateBuildPlateGrid() {
+      if (!scene) return;
+      const profile = PRINTER_PROFILES[AppState.printerKey];
+      if (gridHelper) {
+        scene.remove(gridHelper);
+        gridHelper.geometry.dispose();
+        gridHelper.material.dispose();
+      }
+      const divisions = Math.round(profile.x / 10);
+      gridHelper = new THREE.GridHelper(profile.x, divisions, 0x0a84ff, 0x3a3a3c);
+      scene.add(gridHelper);
+      document.getElementById('bed-badge').textContent = `Plateau : ${profile.name} (${profile.x}×${profile.y}×${profile.z} mm)`;
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (controls) controls.update();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    function renderMeshInScene(positions, normals, defectsGeometry) {
+      if (!meshGroup || !defectsGroup) return;
+      while (meshGroup.children.length > 0) {
+        const obj = meshGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        meshGroup.remove(obj);
+      }
+      while (defectsGroup.children.length > 0) {
+        const obj = defectsGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        defectsGroup.remove(obj);
+      }
+
+      let displayPos = positions;
+      let displayNorm = normals;
+      const triCount = positions.length / 9;
+
+      if (triCount > DISPLAY_DECIMATION_THRESHOLD) {
+        const step = Math.ceil(triCount / DISPLAY_DECIMATION_THRESHOLD);
+        const reducedCount = Math.floor(triCount / step);
+        displayPos = new Float32Array(reducedCount * 9);
+        displayNorm = new Float32Array(reducedCount * 9);
+        for (let i = 0; i < reducedCount; i++) {
+          const src = i * step * 9;
+          const dst = i * 9;
+          displayPos.set(positions.subarray(src, src + 9), dst);
+          displayNorm.set(normals.subarray(src, src + 9), dst);
+        }
+        showWarning(`Modèle dense (${triCount.toLocaleString()} triangles) : affichage allégé activé pour préserver la batterie et la RAM.`);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(displayPos, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(displayNorm, 3));
+
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x0a84ff,
+        roughness: 0.45,
+        metalness: 0.1,
+        side: THREE.DoubleSide,
+        wireframe: AppState.wireframe
+      });
+
+      mainMesh = new THREE.Mesh(geometry, material);
+      meshGroup.add(mainMesh);
+
+      if (defectsGeometry) {
+        if (defectsGeometry.holeSegments.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(defectsGeometry.holeSegments, 3));
+          defectsGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff3b30 })));
+        }
+        if (defectsGeometry.nonManifoldSegments.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(defectsGeometry.nonManifoldSegments, 3));
+          defectsGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff9500 })));
+        }
+        if (defectsGeometry.invertedTriangles.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(defectsGeometry.invertedTriangles, 3));
+          defectsGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xaf52de, side: THREE.DoubleSide })));
+        }
+        if (defectsGeometry.intersectionPoints.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(defectsGeometry.intersectionPoints, 3));
+          defectsGroup.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffcc00, size: 3 })));
+        }
+      }
+
+      defectsGroup.visible = AppState.showDefects;
+      document.getElementById('defect-legend').classList.remove('hidden');
+      centerCameraOnModel();
+    }
+
+    function centerCameraOnModel() {
+      if (!mainMesh || !controls || !camera) return;
+      mainMesh.geometry.computeBoundingBox();
+      const box = mainMesh.geometry.boundingBox;
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
+      meshGroup.position.set(-center.x, -box.min.y, -center.z);
+      defectsGroup.position.copy(meshGroup.position);
+
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 20);
+      const dist = maxDim * 1.8;
+
+      controls.target.set(0, size.y / 2, 0);
+      camera.position.set(dist * 0.8, dist * 0.7, dist * 0.8);
+      controls.update();
+    }
+
+    document.getElementById('stl-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const sizeMB = file.size / (1024 * 1024);
+      if (sizeMB > MAX_SAFE_FILE_MB) {
+        showWarning(`Fichier volumineux (${sizeMB.toFixed(1)} Mo). Safari iOS peut manquer de mémoire au-delà de ${MAX_SAFE_FILE_MB} Mo.`);
+      } else {
+        hideWarning();
+      }
+
+      AppState.fileName = file.name;
+      AppState.fileSize = file.size;
+      AppState.isRepaired = false;
+
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('file-meta').textContent = `${sizeMB.toFixed(2)} Mo • Analyse en cours...`;
+
+      showLoader('Lecture du fichier depuis iOS...', 5);
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        worker.postMessage({ action: 'parseAndAnalyze', buffer: arrayBuffer }, [arrayBuffer]);
+      } catch (err) {
+        hideLoader();
+        showWarning('Impossible de lire le fichier : ' + err.message);
+      }
+    });
+
+    worker.onmessage = function (e) {
+      const msg = e.data;
+      if (msg.type === 'progress') {
+        showLoader(msg.status, msg.value);
+      } else if (msg.type === 'complete' || msg.type === 'repaired') {
+        hideLoader();
+        AppState.positions = msg.positions;
+        AppState.normals = msg.normals;
+        AppState.analysis = msg.analysis;
+        if (msg.type === 'repaired') {
+          AppState.isRepaired = true;
+          showWarning(`Réparation terminée (${msg.stats.removedDegenerate} triangles dégénérés supprimés, normales harmonisées).`);
+        }
+        updateUIWithAnalysis();
+        renderMeshInScene(msg.positions, msg.normals, msg.analysis.defectsGeometry);
+        saveToHistory();
+      } else if (msg.type === 'error') {
+        hideLoader();
+        showWarning('Erreur d\\'analyse STL : ' + msg.message);
+      }
+    };
+
+    function updateUIWithAnalysis() {
+      const a = AppState.analysis;
+      if (!a) return;
+
+      document.getElementById('file-meta').textContent =
+        `${(AppState.fileSize / (1024 * 1024)).toFixed(2)} Mo • ${a.triCount.toLocaleString()} triangles` +
+        (AppState.isRepaired ? ' (Réparé)' : '');
+
+      const scoreEl = document.getElementById('print-score');
+      const ringEl = document.getElementById('score-ring');
+      scoreEl.textContent = a.score;
+      ringEl.style.borderColor = a.score >= 85 ? 'var(--success)' : a.score >= 50 ? 'var(--warning)' : 'var(--danger)';
+      document.getElementById('score-verdict').textContent = a.verdict;
+
+      const reasonsList = document.getElementById('score-reasons');
+      reasonsList.innerHTML = a.reasons.map((r) => `<li>${r}</li>`).join('');
+
+      document.getElementById('stat-triangles').textContent = a.triCount.toLocaleString();
+      document.getElementById('stat-holes').textContent = a.openEdges;
+      document.getElementById('stat-nonmanifold').textContent = a.nonManifoldEdges;
+      document.getElementById('stat-inverted').textContent = a.invertedNormals;
+      document.getElementById('stat-intersections').textContent = a.selfIntersections;
+      document.getElementById('stat-degenerate').textContent = a.degenerateCount;
+
+      document.getElementById('stat-dims').textContent = `${a.dims.x} × ${a.dims.y} × ${a.dims.z} mm`;
+      document.getElementById('stat-volume').textContent = `${a.volumeCm3} cm³`;
+      document.getElementById('stat-area').textContent = `${a.areaCm2} cm²`;
+      document.getElementById('stat-com').textContent = `X:${a.centerOfMass.x} Y:${a.centerOfMass.y} Z:${a.centerOfMass.z}`;
+
+      document.getElementById('btn-repair').disabled = false;
+      document.getElementById('btn-repair-panel').disabled = false;
+      document.getElementById('btn-export-stl').disabled = !AppState.isRepaired;
+      document.getElementById('btn-share-pdf').disabled = false;
+      document.getElementById('btn-share-csv').disabled = false;
+
+      updatePrintEstimates();
+    }
+
+    function checkBuildVolumeFit(dims) {
+      const profile = PRINTER_PROFILES[AppState.printerKey];
+      const fitEl = document.getElementById('bed-fit-status');
+      fitEl.classList.remove('hidden', 'ok', 'ko');
+
+      const fits = dims.x <= profile.x && dims.y <= profile.y && dims.z <= profile.z;
+      if (fits) {
+        fitEl.classList.add('ok');
+        fitEl.textContent = `✅ Compatible avec le plateau ${profile.name} (${profile.x}×${profile.y}×${profile.z} mm)`;
+      } else {
+        fitEl.classList.add('ko');
+        fitEl.textContent = `⚠️ Dépasse le volume de la ${profile.name} (${profile.x}×${profile.y}×${profile.z} mm) !`;
+      }
+    }
+
+    function updatePrintEstimates() {
+      const a = AppState.analysis;
+      if (!a) return;
+
+      checkBuildVolumeFit(a.dims);
+
+      const profile = PRINTER_PROFILES[AppState.printerKey];
+      const matSelect = document.getElementById('material-select');
+      const selectedOpt = matSelect.options[matSelect.selectedIndex];
+      const density = parseFloat(selectedOpt.dataset.density);
+      const infill = parseInt(document.getElementById('infill-range').value, 10) / 100;
+      const layerHeight = parseFloat(document.getElementById('layer-select').value);
+      const pricePerKg = parseFloat(document.getElementById('filament-price').value) || 22;
+      const machineRate = parseFloat(document.getElementById('machine-rate').value) || 0;
+
+      const shellVolumeCm3 = Math.min(a.volumeCm3, a.areaCm2 * 0.12);
+      const internalVolumeCm3 = Math.max(0, a.volumeCm3 - shellVolumeCm3);
+      const effectiveVolumeCm3 = shellVolumeCm3 + internalVolumeCm3 * infill;
+
+      const weightGrams = effectiveVolumeCm3 * density;
+      const filamentCost = (weightGrams / 1000) * pricePerKg;
+
+      const effectiveFlow = profile.flow * (layerHeight / 0.20);
+      const totalSeconds = (effectiveVolumeCm3 * 1000) / effectiveFlow + (a.dims.z / layerHeight) * 1.2;
+      const hoursFloat = totalSeconds / 3600;
+      const totalCost = filamentCost + hoursFloat * machineRate;
+
+      const hours = Math.floor(totalSeconds / 3600);
+      const mins = Math.round((totalSeconds % 3600) / 60);
+
+      document.getElementById('est-weight').textContent = `${weightGrams.toFixed(1)} g`;
+      document.getElementById('est-time').textContent = `${hours}h ${mins}m`;
+      document.getElementById('est-cost').textContent = `${totalCost.toFixed(2)} €`;
+    }
+
+    document.getElementById('printer-select').addEventListener('change', (e) => {
+      AppState.printerKey = e.target.value;
+      updateBuildPlateGrid();
+      updatePrintEstimates();
+    });
+
+    document.getElementById('material-select').addEventListener('change', (e) => {
+      const price = e.target.options[e.target.selectedIndex].dataset.price;
+      document.getElementById('filament-price').value = price;
+      updatePrintEstimates();
+    });
+    document.getElementById('infill-range').addEventListener('input', (e) => {
+      document.getElementById('infill-val').textContent = `${e.target.value} %`;
+      updatePrintEstimates();
+    });
+    document.getElementById('layer-select').addEventListener('change', updatePrintEstimates);
+    document.getElementById('filament-price').addEventListener('input', updatePrintEstimates);
+    document.getElementById('machine-rate').addEventListener('input', updatePrintEstimates);
+
+    function triggerRepair() {
+      if (!AppState.positions) return;
+      showLoader('Réparation automatique en cours...', 10);
+      const copy = new Float32Array(AppState.positions);
+      worker.postMessage({ action: 'repair', positions: copy }, [copy.buffer]);
+    }
+
+    document.getElementById('btn-repair').addEventListener('click', triggerRepair);
+    document.getElementById('btn-repair-panel').addEventListener('click', triggerRepair);
+
+    document.getElementById('btn-export-stl').addEventListener('click', async () => {
+      if (!AppState.positions) return;
+      const buffer = buildBinarySTL(AppState.positions, AppState.normals);
+      const cleanName = AppState.fileName.replace(/\\.stl$/i, '') + '_repare.stl';
+      const file = new File([buffer], cleanName, { type: 'application/sla' });
+      await shareFileWithIOS(file, 'Fichier STL réparé');
+    });
+
+    function buildBinarySTL(positions, normals) {
+      const triCount = positions.length / 9;
+      const buffer = new ArrayBuffer(84 + triCount * 50);
+      const view = new DataView(buffer);
+      const header = 'Exported by STL Inspector Pro iOS v1.2';
+      for (let i = 0; i < header.length; i++) view.setUint8(i, header.charCodeAt(i));
+      view.setUint32(80, triCount, true);
+
+      let offset = 84;
+      for (let i = 0; i < triCount; i++) {
+        const b = i * 9;
+        view.setFloat32(offset, normals[b], true);
+        view.setFloat32(offset + 4, normals[b + 1], true);
+        view.setFloat32(offset + 8, normals[b + 2], true);
+        offset += 12;
+
+        for (let v = 0; v < 9; v++) {
+          view.setFloat32(offset, positions[b + v], true);
+          offset += 4;
+        }
+        view.setUint16(offset, 0, true);
+        offset += 2;
+      }
+      return buffer;
+    }
+
+    document.getElementById('btn-share-csv').addEventListener('click', async () => {
+      const a = AppState.analysis;
+      if (!a) return;
+      const profile = PRINTER_PROFILES[AppState.printerKey];
+
+      const csvRows = [
+        ['Paramètre', 'Valeur'],
+        ['Fichier', AppState.fileName],
+        ['Imprimante', profile.name],
+        ['Score Imprimabilité', `${a.score}/100`],
+        ['Verdict', a.verdict],
+        ['Triangles', a.triCount],
+        ['Dimensions (mm)', `${a.dims.x} x ${a.dims.y} x ${a.dims.z}`],
+        ['Volume (cm3)', a.volumeCm3],
+        ['Surface (cm2)', a.areaCm2],
+        ['Centre de masse', `X:${a.centerOfMass.x} Y:${a.centerOfMass.y} Z:${a.centerOfMass.z}`],
+        ['Arêtes ouvertes (Trous)', a.openEdges],
+        ['Arêtes non-manifold', a.nonManifoldEdges],
+        ['Normales inversées', a.invertedNormals],
+        ['Auto-intersections', a.selfIntersections],
+        ['Masse filament', document.getElementById('est-weight').textContent],
+        ['Temps estimé', document.getElementById('est-time').textContent],
+        ['Coût total', document.getElementById('est-cost').textContent]
+      ];
+
+      const csvContent = '\\uFEFF' + csvRows.map((r) => r.join(';')).join('\\n');
+      const fileName = AppState.fileName.replace(/\\.stl$/i, '') + '_rapport.csv';
+      const file = new File([csvContent], fileName, { type: 'text/csv;charset=utf-8' });
+      await shareFileWithIOS(file, 'Rapport CSV STL');
+    });
+
+    document.getElementById('btn-share-pdf').addEventListener('click', async () => {
+      const a = AppState.analysis;
+      if (!a || !window.jspdf) return;
+      const profile = PRINTER_PROFILES[AppState.printerKey];
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFontSize(18);
+      doc.text('Rapport d\\'analyse 3D — STL Inspector Pro', 14, 20);
+
+      doc.setFontSize(11);
+      doc.text(`Fichier : ${AppState.fileName}`, 14, 30);
+      doc.text(`Imprimante : ${profile.name} (${profile.x}×${profile.y}×${profile.z} mm)`, 14, 36);
+      doc.text(`Date : ${new Date().toLocaleDateString('fr-FR')}`, 14, 42);
+
+      doc.setFontSize(14);
+      doc.text(`Score d'imprimabilité : ${a.score} / 100`, 14, 54);
+      doc.setFontSize(11);
+      doc.text(`Diagnostic : ${a.verdict}`, 14, 61);
+
+      let y = 74;
+      doc.setFontSize(13);
+      doc.text('Mesures géométriques', 14, y);
+      y += 8;
+      doc.setFontSize(10);
+      doc.text(`• Dimensions (X × Y × Z) : ${a.dims.x} × ${a.dims.y} × ${a.dims.z} mm`, 16, y); y += 6;
+      doc.text(`• Volume net : ${a.volumeCm3} cm³ | Surface : ${a.areaCm2} cm²`, 16, y); y += 6;
+      doc.text(`• Centre de masse : X=${a.centerOfMass.x}, Y=${a.centerOfMass.y}, Z=${a.centerOfMass.z}`, 16, y); y += 12;
+
+      doc.setFontSize(13);
+      doc.text('Intégrité du maillage', 14, y);
+      y += 8;
+      doc.setFontSize(10);
+      doc.text(`• Triangles : ${a.triCount.toLocaleString()}`, 16, y); y += 6;
+      doc.text(`• Trous (arêtes ouvertes) : ${a.openEdges}`, 16, y); y += 6;
+      doc.text(`• Arêtes non-manifold : ${a.nonManifoldEdges}`, 16, y); y += 6;
+      doc.text(`• Normales inversées : ${a.invertedNormals}`, 16, y); y += 6;
+      doc.text(`• Auto-intersections : ${a.selfIntersections}`, 16, y); y += 12;
+
+      doc.setFontSize(13);
+      doc.text(`Estimation (${profile.name})`, 14, y);
+      y += 8;
+      doc.setFontSize(10);
+      doc.text(`• Matériau : ${document.getElementById('material-select').value} (Infill ${document.getElementById('infill-range').value}%)`, 16, y); y += 6;
+      doc.text(`• Masse : ${document.getElementById('est-weight').textContent} | Temps : ${document.getElementById('est-time').textContent} | Coût : ${document.getElementById('est-cost').textContent}`, 16, y);
+
+      const pdfBlob = doc.output('blob');
+      const fileName = AppState.fileName.replace(/\\.stl$/i, '') + '_rapport.pdf';
+      const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+      await shareFileWithIOS(file, 'Rapport PDF STL');
+    });
+
+    async function shareFileWithIOS(file, title) {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title, files: [file] });
+        } catch (err) {
+          if (err.name !== 'AbortError') showWarning('Partage iOS interrompu : ' + err.message);
+        }
+      } else {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    const HISTORY_KEY = 'stl_inspector_history_v1';
+
+    function saveToHistory() {
+      const a = AppState.analysis;
+      if (!a) return;
+
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      const entry = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        fileName: AppState.fileName,
+        score: a.score,
+        dims: `${a.dims.x}×${a.dims.y}×${a.dims.z} mm`,
+        volume: `${a.volumeCm3} cm³`
+      };
+
+      history.unshift(entry);
+      if (history.length > 25) history.pop();
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('history-list');
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+
+      if (history.length === 0) {
+        listEl.innerHTML = '<p class="muted">Aucune analyse enregistrée sur cet iPhone.</p>';
+        return;
+      }
+
+      listEl.innerHTML = history.map((item) => {
+        const color = item.score >= 85 ? 'var(--success)' : item.score >= 50 ? 'var(--warning)' : 'var(--danger)';
+        return `
+          <div class="history-item">
+            <div>
+              <h4>${item.fileName}</h4>
+              <p>${item.date} • ${item.dims} • ${item.volume}</p>
+            </div>
+            <span class="badge-score" style="color:${color}; border:1px solid ${color};">${item.score}/100</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-clear-history').addEventListener('click', () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById(btn.dataset.target).classList.add('active');
+
+        if (btn.dataset.target === 'tab-viewer') onWindowResize();
+      });
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', centerCameraOnModel);
+
+    document.getElementById('btn-toggle-wire').addEventListener('click', (e) => {
+      AppState.wireframe = !AppState.wireframe;
+      e.target.classList.toggle('active', AppState.wireframe);
+      if (mainMesh) mainMesh.material.wireframe = AppState.wireframe;
+    });
+
+    document.getElementById('btn-toggle-defects').addEventListener('click', (e) => {
+      AppState.showDefects = !AppState.showDefects;
+      e.target.classList.toggle('active', AppState.showDefects);
+      if (defectsGroup) defectsGroup.visible = AppState.showDefects;
+      document.getElementById('defect-legend').classList.toggle('hidden', !AppState.showDefects);
+    });
+
+    document.getElementById('close-warning').addEventListener('click', hideWarning);
+
+    function showWarning(text) {
+      document.getElementById('warning-text').textContent = text;
+      document.getElementById('warning-banner').classList.remove('hidden');
+    }
+
+    function hideWarning() {
+      document.getElementById('warning-banner').classList.add('hidden');
+    }
+
+    function showLoader(status, percent) {
+      document.getElementById('loader-status').textContent = status;
+      document.getElementById('loader-progress').style.width = `${percent}%`;
+      document.getElementById('loader-overlay').classList.remove('hidden');
+    }
+
+    function hideLoader() {
+      document.getElementById('loader-overlay').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeJS();
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
